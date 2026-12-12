@@ -1,0 +1,110 @@
+const express = require('express');
+const fs = require('fs');
+const path = require('path');
+
+const DAYS = 7;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+const FILES = path.join(__dirname, 'files');
+
+function createApp({ stripe, siteUrl, store, filesDir = FILES }) {
+  const app = express();
+  app.use(express.json({ limit: '10kb' }));
+  const find = id => store.products.find(p => p.id === id);
+
+  // Only what the browser needs: file names stay on the server.
+  const publicData = { ...store, products: store.products.map(({ file, ...p }) => p) };
+  const html = fs.readFileSync(path.join(__dirname, 'views', 'index.html'), 'utf8')
+    .replace('/*STORE_DATA*/null', () => JSON.stringify(publicData).replace(/</g, '\\u003c'));
+  const cover = store.products[0].image;
+  const social = `<meta property="og:title" content="${esc(store.name)} | ${esc(store.tagline)}"><meta property="og:description" content="${esc(store.intro)}"><meta property="og:image" content="${esc(siteUrl + cover)}"><meta name="twitter:card" content="summary_large_image">`;
+  app.get('/', (req, res) => res.send(html.replace('<!--SOCIAL-->', () => social)));
+  app.use('/images', express.static(path.join(__dirname, 'public/images')));
+
+  // Copies sold or held in an open checkout, counted from Stripe so it survives restarts.
+  async function taken(id) {
+    let n = 0;
+    for await (const s of stripe.checkout.sessions.list({ limit: 100 })) {
+      if (s.status !== 'expired' && (s.metadata?.ids || '').split(',').includes(id)) n++;
+    }
+    return n;
+  }
+  // One checkout at a time, so two buyers can't both get the last copy.
+  let queue = Promise.resolve();
+  const inTurn = fn => { const run = queue.then(fn); queue = run.catch(() => {}); return run; };
+
+  app.post('/api/checkout', async (req, res) => {
+    const { ids, consent } = req.body || {};
+    const items = Array.isArray(ids) ? [...new Set(ids)].map(find) : [];
+    if (!items.length || items.length > 20 || items.some(p => !p || p.paymentLink)) return res.status(400).json({ error: 'Your cart is not valid. Refresh and try again.' });
+    if (consent !== true) return res.status(400).json({ error: 'Please accept the download terms.' });
+    if (items.some(p => !fs.existsSync(path.join(filesDir, p.file)))) return res.status(503).json({ error: 'An item is not available yet.' });
+    try {
+      const session = await inTurn(async () => {
+        for (const p of items.filter(p => p.limit)) {
+          if (await taken(p.id) + (p.soldElsewhere || 0) >= p.limit) return null;
+        }
+        return stripe.checkout.sessions.create({
+        mode: 'payment',
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+        // Prices come from store.json, never from the browser.
+        line_items: items.map(p => ({ quantity: 1, price_data: { currency: store.currency, unit_amount: p.price, product_data: { name: p.name } } })),
+        metadata: { ids: items.map(p => p.id).join(','), immediate_download_consent: 'yes' },
+        success_url: `${siteUrl}/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${siteUrl}/#store`
+        });
+      });
+      if (!session) return res.status(409).json({ error: 'A limited item in your cart is sold out or held in another checkout.' });
+      res.json({ url: session.url });
+    } catch (e) {
+      console.error(e.message);
+      res.status(502).json({ error: 'Could not reach Stripe. Please try again.' });
+    }
+  });
+
+  async function paidItems(sessionId) {
+    if (typeof sessionId !== 'string' || !sessionId.startsWith('cs_')) return null;
+    try {
+      const s = await stripe.checkout.sessions.retrieve(sessionId, { expand: ['payment_link'] });
+      if (s.payment_status !== 'paid' || Date.now() / 1000 - s.created > DAYS * 86400) return null;
+      // Payment Link sales are matched by the link's address, cart sales by our metadata.
+      if (s.payment_link) return store.products.filter(p => p.paymentLink && p.paymentLink === s.payment_link.url);
+      return (s.metadata?.ids || '').split(',').map(find).filter(Boolean);
+    } catch { return null; }
+  }
+
+  const page = body => `<!DOCTYPE html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>${esc(store.name)}</title><body style="font:17px/1.6 system-ui;max-width:560px;margin:60px auto;padding:0 20px;background:#10131c;color:#eef1f8"><style>a{color:#c6f432}</style>${body}<p><a href="/">Back to the store</a></p>`;
+
+  app.get('/success', async (req, res) => {
+    const items = await paidItems(req.query.session_id);
+    if (!items || !items.length) return res.status(403).send(page(`<h1>No download available</h1><p>The payment isn't confirmed or the link has expired. If you've paid, email ${esc(store.email)}.</p>`));
+    const links = items.map(p => `<li><a href="/download?session_id=${encodeURIComponent(req.query.session_id)}&item=${encodeURIComponent(p.id)}">Download ${esc(p.name)}</a></li>`).join('');
+    res.send(page(`<script>try{localStorage.removeItem('cart')}catch{}</script><h1>Thank you</h1><p>Bookmark this page. These links work for ${DAYS} days.</p><ul>${links}</ul>`));
+  });
+
+  app.get('/download', async (req, res) => {
+    const items = await paidItems(req.query.session_id);
+    const p = items && items.find(x => x.id === req.query.item);
+    if (!p) return res.status(403).send(page('<h1>No download available</h1>'));
+    // Big files: keep a private link in an environment variable, e.g. DOWNLOAD_URL_KILLER.
+    const external = process.env['DOWNLOAD_URL_' + p.id.toUpperCase()];
+    if (external) return res.redirect(302, external);
+    const file = path.join(filesDir, p.file);
+    if (!fs.existsSync(file)) return res.status(404).send(page(`<h1>File not ready</h1><p>Your payment is safe. Email or message us on Discord and we'll send it.</p>`));
+    res.download(file, p.file);
+  });
+
+  return app;
+}
+
+const port = process.env.PORT || 3000;
+const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const siteUrl = (process.env.SITE_URL || (vercelHost ? `https://${vercelHost}` : `http://localhost:${port}`)).replace(/\/$/, '');
+const key = process.env.STRIPE_SECRET_KEY;
+if (!key) console.warn('STRIPE_SECRET_KEY is not set: the site loads, but downloads stay locked.');
+
+// Vercel imports this app; `npm start` listens on a port.
+const app = createApp({ stripe: key ? require('stripe')(key) : null, siteUrl, store: require('./store.json') });
+if (require.main === module) app.listen(port, () => console.log(`Store running on port ${port}`));
+module.exports = app;
+module.exports.createApp = createApp;

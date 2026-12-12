@@ -1,0 +1,43 @@
+# AROW store
+
+## Before you start: Vercel plan
+Vercel's free Hobby plan is for non-commercial use only. A shop that takes payments needs the Pro plan.
+
+## 1. Put it on GitHub
+1. On github.com create a new repository and choose **Private** (your game files go in it).
+2. Unzip this download. Open the folder.
+3. On the empty repository page click "uploading an existing file", then drag in everything
+   INSIDE the folder (not the folder itself, not the zip). Click "Commit changes".
+
+## 2. Link Vercel
+1. vercel.com > Add New > Project > import the repository.
+2. Leave the build settings alone.
+3. Add an environment variable `STRIPE_SECRET_KEY`. Best is a restricted key with **read** access to
+   Checkout Sessions and Payment Links, in live mode to match your live links.
+4. Deploy. If you add or change a variable later, redeploy.
+
+Never put the key in a file or on GitHub.
+
+## 3. Set up each Stripe Payment Link
+- After payment: redirect to `https://YOUR-SITE/success?session_id={CHECKOUT_SESSION_ID}`
+- Require customers to accept your terms, including that instant downloads can't be cancelled.
+- High CCU link only: limit the number of payments to the copies you have left.
+
+## 4. Game files
+Put `high-ccu-template.zip`, `killer-template.zip` and `game-pads.zip` in the `files` folder.
+
+### Big files
+Vercel can't send a file over 4.5 MB from this app. Host it elsewhere and add its direct link as an
+environment variable: `DOWNLOAD_URL_HIGHCCU`, `DOWNLOAD_URL_KILLER` or `DOWNLOAD_URL_GAMEPADS`.
+Buyers are sent to that link after payment is checked. They can see and share it, so change it if it leaks.
+
+## 5. Test
+Buy the cheapest item, check the download works, then refund it in Stripe.
+
+## Editing
+`store.json` holds names, prices, text, links and stats. The price shown comes from store.json;
+the price charged comes from the Stripe link. Change both together.
+Covers are in `public/images`. The page is `views/index.html`.
+
+## Limits
+Download links show on the page after payment and work for 7 days. They are not emailed.

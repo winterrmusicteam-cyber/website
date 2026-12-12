@@ -1,0 +1,145 @@
+{
+  "name": "AROW",
+  "tagline": "Game Templates",
+  "intro": "Roblox game templates and dev product tools.",
+  "currency": "usd",
+  "email": "",
+  "discord": "https://discord.gg/NyaT6XS6aT",
+  "discordName": "arowalt",
+  "sample": false,
+  "products": [
+    {
+      "id": "highccu",
+      "name": "High CCU Game Template (Limited 3 Copies)",
+      "category": "Templates",
+      "price": 9500,
+      "limit": 3,
+      "soldElsewhere": 0,
+      "file": "high-ccu-template.zip",
+      "image": "/images/high-ccu-cover.jpg",
+      "desc": "A Roblox game template to give your next game a head start. Previously linked to over 1M Robux generated and 1,000+ concurrent users.",
+      "includes": [
+        "High CCU game template",
+        "Advertising and growth plan",
+        "3 free custom thumbnails"
+      ],
+      "shot": "/images/high-ccu.jpg",
+      "paymentLink": "https://buy.stripe.com/28E9AM4tagha3F7b236g80e",
+      "short": "High CCU"
+    },
+    {
+      "id": "killer",
+      "name": "Killer Template",
+      "category": "Templates",
+      "price": 12000,
+      "file": "killer-template.zip",
+      "image": "/images/killer-cover.jpg",
+      "desc": "High CCU proven and fully customisable.",
+      "includes": [
+        "Fully customisable",
+        "Guidance",
+        "Advertising plan"
+      ],
+      "shot": "/images/killer.jpg",
+      "paymentLink": "https://buy.stripe.com/28E00caRy7KEcbD8TV6g80f",
+      "short": "Killer"
+    },
+    {
+      "id": "gamepads",
+      "name": "Dev Product Game Pads (HIGH REVENUE)",
+      "category": "Dev products",
+      "price": 675,
+      "file": "game-pads.zip",
+      "image": "/images/game-pads-cover.jpg",
+      "desc": "Fully customisable dev product game pads that are easy to use.",
+      "includes": [
+        "Game file",
+        "Instructions"
+      ],
+      "shot": "/images/game-pads.jpg",
+      "paymentLink": "https://buy.stripe.com/eVqcMY4ta2qkgrTeef6g80h",
+      "short": "Game Pads"
+    }
+  ],
+  "stats": {
+    "note": "Figures from our Roblox analytics dashboard, 12 December 2026. Past results don't guarantee yours.",
+    "totals": [
+      {
+        "label": "Developer product revenue (Robux)",
+        "value": 11261663
+      },
+      {
+        "label": "Developer product sales",
+        "value": 138382
+      }
+    ],
+    "metrics": [
+      {
+        "label": "Day 1 retention",
+        "value": 14.15,
+        "unit": "%",
+        "decimals": 2,
+        "percentile": 84
+      },
+      {
+        "label": "Day 7 retention",
+        "value": 1.52,
+        "unit": "%",
+        "decimals": 2,
+        "percentile": 80
+      },
+      {
+        "label": "Average playtime",
+        "value": 18.9,
+        "unit": " min",
+        "decimals": 1,
+        "percentile": 75
+      },
+      {
+        "label": "Revenue per paying user (Robux)",
+        "value": 508.7,
+        "unit": "",
+        "decimals": 1,
+        "percentile": 95
+      }
+    ]
+  },
+  "compare": [
+    {
+      "label": "Type",
+      "values": {
+        "highccu": "Game template",
+        "killer": "Game template",
+        "gamepads": "Dev product add-on"
+      }
+    },
+    {
+      "label": "Advertising plan",
+      "values": {
+        "highccu": "Included",
+        "killer": "Included"
+      }
+    },
+    {
+      "label": "Guidance or instructions",
+      "values": {
+        "killer": "Guidance",
+        "gamepads": "Instructions"
+      }
+    },
+    {
+      "label": "Custom thumbnails",
+      "values": {
+        "highccu": "3 included"
+      }
+    },
+    {
+      "label": "Copies",
+      "values": {
+        "highccu": "Limited to 3",
+        "killer": "No limit listed",
+        "gamepads": "No limit listed"
+      }
+    }
+  ]
+}
